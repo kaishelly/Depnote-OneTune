@@ -1,1 +1,31 @@
-
+name: Build OneTune
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Unzip project
+        shell: bash
+        run: python -c "import zipfile; zipfile.ZipFile('DepnoteTune.zip').extractall('.')"
+      - name: Configure
+        shell: bash
+        working-directory: DepnoteTune
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DDT_COPY=FALSE
+      - name: Build
+        shell: bash
+        working-directory: DepnoteTune
+        run: cmake --build build --config Release --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneTune-${{ matrix.os }}
+          path: DepnoteTune/build/DepnoteTune_artefacts
